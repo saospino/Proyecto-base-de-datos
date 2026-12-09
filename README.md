@@ -33,7 +33,7 @@ Temas aplicados: JOIN y álgebra relacional, dependencias funcionales, normaliza
 | `pruebas/demo_procedimientos_disparadores.sql` | Recorrido completo de procedimientos y disparadores (termina en ROLLBACK) |
 | `pruebas/pruebas_disparadores.sql` | 12 operaciones que los disparadores y procedimientos deben rechazar |
 | `diccionario/diccionario_datos.md` | Diccionario de datos (Atributo, Tipo, Restricciones, Valores) |
-| `Documentación/Entrega 3/` | Artículo IEEE, diccionario de datos y guía de sustentación (docx y pdf) |
+| `Documentación/Entrega 3/` | Artículo IEEE y diccionario de datos (docx y pdf) |
 
 ## Cómo construir la base desde cero
 
