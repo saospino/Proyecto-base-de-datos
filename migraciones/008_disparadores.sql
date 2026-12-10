@@ -23,6 +23,46 @@
 --   T6 trg_auditoria_*                AFTER  INSERT/UPDATE/DELETE
 --                                     prestamos, multas, reservas
 --
+-- ---------------------------------------------------------------------
+-- JUSTIFICACIÓN DE CADA DISPARADOR (pedida en la rúbrica)
+--
+-- ¿Por fila o por sentencia?
+--   Todos son FOR EACH ROW. Cada regla depende de los datos de UNA fila
+--   concreta (este préstamo, este socio, esta multa) y necesita NEW/OLD.
+--   Un disparador FOR EACH STATEMENT se ejecuta una sola vez por sentencia
+--   y no ve las filas, así que no podría saber qué socio o qué ejemplar
+--   revisar. Además, con FOR EACH ROW un INSERT de varias filas valida
+--   cada una por separado.
+--
+-- ¿Hay que aplazarlo (DEFERRABLE INITIALLY DEFERRED)?
+--   No, ninguno. Aplazar solo se puede con un CONSTRAINT TRIGGER (AFTER) y
+--   sirve cuando una regla puede incumplirse a mitad de la transacción y
+--   solo debe revisarse en el COMMIT (por ejemplo, dos filas que se
+--   referencian entre sí y se insertan una tras otra). Nuestras reglas
+--   deben cumplirse en cada sentencia:
+--     * T1, T4, T5 tienen que rechazar ANTES de escribir, para que el
+--       procedimiento reciba el error en el acto y no siga trabajando con
+--       un préstamo inválido. Un BEFORE no se puede aplazar.
+--     * T2, T3 y T6 deben dejar el estado del ejemplar, la multa y la
+--       bitácora al día de inmediato, porque la siguiente sentencia de la
+--       misma transacción (por ejemplo, otro préstamo) los lee.
+--
+--   Disparador                    Cuándo                      Nivel     Aplazado
+--   T1 trg_prestamos_validar      BEFORE INSERT prestamos,    fila      no
+--                                 solo préstamos activos
+--   T2 trg_prestamos_estado_...   AFTER INSERT prestamos,     fila      no
+--                                 solo préstamos activos
+--   T3 trg_prestamos_devolucion   AFTER UPDATE OF fecha_      fila      no
+--                                 devolucion_real, de NULL a
+--                                 una fecha
+--   T4 trg_reservas_validar       BEFORE INSERT reservas,     fila      no
+--                                 solo reservas pendientes
+--   T5 trg_multas_proteger        BEFORE UPDATE OR DELETE     fila      no
+--                                 multas
+--   T6 trg_auditoria_*            AFTER INSERT/UPDATE/DELETE  fila      no
+--                                 (bitácora) en prestamos,
+--                                 multas y reservas
+--
 -- La semilla (datos/semilla.sql) se carga DESPUÉS de este archivo y es
 -- compatible con todos los disparadores: los préstamos históricos ya
 -- traen fecha_devolucion_real, así que T1 y T2 no actúan sobre ellos.
