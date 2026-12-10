@@ -8,6 +8,15 @@
 --          negocio y se invoca con CALL. Todo lo que hace es atómico:
 --          si algo falla (RAISE EXCEPTION) se deshace la operación entera.
 --
+-- Convenciones (pedidas en la rúbrica):
+--   * Todo procedimiento se ejecuta con CALL.
+--   * Antes de actuar comprueba que EXISTA lo que recibe (socio, libro,
+--     bibliotecario, préstamo, multa) y, si no, falla con RAISE EXCEPTION
+--     y un mensaje claro.
+--   * Ningún parámetro se llama como una columna: todos empiezan por p_
+--     (p_id_socio, no id_socio). Así una consulta como
+--     WHERE id_socio = p_id_socio nunca es ambigua.
+--
 -- Reglas del negocio que se centralizan aquí:
 --   * Plazo de préstamo: 15 días.
 --   * Tarifa de atraso: $1.000 por día.
@@ -108,6 +117,15 @@ BEGIN
     FOR UPDATE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'El socio % no existe', p_id_socio;
+    END IF;
+
+    -- 1b. El libro y el bibliotecario existen (mensaje claro en vez del
+    --     error genérico de clave foránea).
+    IF NOT EXISTS (SELECT 1 FROM libros WHERE id_libro = p_id_libro) THEN
+        RAISE EXCEPTION 'El libro % no existe en el catálogo', p_id_libro;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM bibliotecarios WHERE id_bibliotecario = p_id_bibliotecario) THEN
+        RAISE EXCEPTION 'El bibliotecario % no existe', p_id_bibliotecario;
     END IF;
 
     -- 2. Límite de préstamos activos según el tipo de socio.
@@ -278,6 +296,15 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_posicion INTEGER;
 BEGIN
+    IF NOT EXISTS (SELECT 1 FROM libros WHERE id_libro = p_id_libro) THEN
+        RAISE EXCEPTION 'El libro % no existe en el catálogo', p_id_libro;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM socios WHERE id_socio = p_id_socio) THEN
+        RAISE EXCEPTION 'El socio % no existe', p_id_socio;
+    END IF;
+
+    -- Las reglas "solo si no hay ejemplares libres" y "no si ya lo tiene
+    -- prestado" las valida el disparador trg_reservas_validar (T4).
     INSERT INTO reservas (id_libro, id_socio, fecha_reserva)
     VALUES (p_id_libro, p_id_socio, p_fecha)
     RETURNING id_reserva INTO p_id_reserva;

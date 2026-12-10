@@ -55,6 +55,15 @@ CALL sp_registrar_prestamo(5, 3, 1, NULL, '2026-10-28');
 CALL sp_registrar_prestamo(2, 999, 1, NULL, '2026-10-28');
 
 
+-- D13. Préstamo de un libro que no existe.        -> SP1
+CALL sp_registrar_prestamo(999, 3, 1, NULL, '2026-10-28');
+
+-- D14. Préstamo registrado por un bibliotecario que no existe. -> SP1
+CALL sp_registrar_prestamo(2, 3, 99, NULL, '2026-10-28');
+
+-- D15. Reserva de un socio que no existe.         -> SP4 sp_crear_reserva
+CALL sp_crear_reserva(5, 999, NULL, '2026-10-28');
+
 -- ---------------------------------------------------------------------
 -- Contraprueba: después de todos los rechazos, nada cambió.
 -- Debe mostrar 22 préstamos, 7 multas y 6 reservas, como en la semilla.

@@ -314,4 +314,21 @@ FROM (SELECT * FROM reconstruida EXCEPT SELECT * FROM prestamo_1fn) x;
 -- =====================================================================
 
 RESET search_path;
+
+
+-- =====================================================================
+-- PASO 6. Claves declaradas en el esquema real (consulta al catálogo)
+-- El análisis escrito de cada tabla (clave, dependencias, por qué está
+-- en 3FN y si está en FNBC) está en normalizacion/dependencias_por_tabla.md.
+-- Esta consulta muestra que las claves de ese documento son las que
+-- PostgreSQL tiene declaradas (PRIMARY KEY y UNIQUE).
+-- =====================================================================
+\echo '--- Claves primarias y candidatas declaradas en cada tabla'
+SELECT c.conrelid::regclass AS tabla,
+       CASE c.contype WHEN 'p' THEN 'PRIMARY KEY' ELSE 'UNIQUE' END AS tipo,
+       pg_get_constraintdef(c.oid) AS columnas
+FROM pg_constraint c
+JOIN pg_namespace n ON n.oid = c.connamespace
+WHERE n.nspname = 'public' AND c.contype IN ('p', 'u')
+ORDER BY c.conrelid::regclass::text, c.contype;
 \echo '--- Fin. Para borrar el esquema de práctica: DROP SCHEMA normalizacion CASCADE;'
