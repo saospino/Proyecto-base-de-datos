@@ -1,6 +1,6 @@
 -- =====================================================================
 -- joins_algebra_relacional.sql
--- Entrega 3 · Tipos de JOIN y su expresión en álgebra relacional.
+-- Entrega 3 · 16 consultas con JOIN y su expresión en álgebra relacional.
 --
 -- Notación (la misma del tablero):
 --   σ condición (R)   selección: filtra filas            -> WHERE
@@ -19,13 +19,22 @@
 --   Eje = ejemplares, Lib = libros, Aut = autores, Bib = bibliotecarios,
 --   Mul = multas, Res = reservas.
 -- Resultados verificados contra datos/semilla.sql.
+--
+-- Dónde está cada punto pedido en la rúbrica:
+--   * Consulta de tres o más tablas ..................... J3 (4 tablas), J8, J9
+--   * Externa que conserva a los que no tienen ninguno .. J6, J7, J15
+--   * Condición sobre la tabla de la derecha en el ON ... J15 (y J16, que
+--                                                         muestra el error de
+--                                                         ponerla en el WHERE)
+--   * Cada consulta tiene escrita su PREGUNTA DEL NEGOCIO y el número de
+--     filas que devuelve con los datos de la semilla.
 -- =====================================================================
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J1): ¿Qué préstamos ha tenido cada socio?
 -- J1. Reunión THETA escrita "a la antigua" (FROM con coma + WHERE), igual
 --     que el ejemplo Cliente–Pedido del tablero.
---     ¿Qué préstamos tiene cada socio?
 --
 --   π nombre, id_prestamo ( σ Soc.id_socio = Pre.id_socio ( Soc × Pre ) )
 --   ≡ π nombre, id_prestamo ( Soc ⋈ Soc.id_socio = Pre.id_socio  Pre )
@@ -40,6 +49,7 @@ ORDER BY s.nombre, p.id_prestamo;                       -- 22 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J2): ¿Qué préstamos ha tenido cada socio? (la misma de J1, escrita con INNER JOIN)
 -- J2. La MISMA consulta con INNER JOIN. Es la forma recomendada: la
 --     condición de reunión (ON) queda separada de los filtros (WHERE).
 --     El optimizador genera el mismo plan que en J1.
@@ -53,6 +63,7 @@ ORDER BY s.nombre, p.id_prestamo;                       -- 22 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J3): ¿Quién tiene prestado cada libro en este momento, hasta cuándo y quién lo atendió?
 -- J3. Reunión de VARIAS tablas con paréntesis, como en el tablero
 --     π nombre, nombre_p, id_ped (((Cliente ⋈θ Pedido) ⋈θ Pedido_linea) ⋈θ Producto)
 --     En la biblioteca: socio, título y bibliotecario de cada préstamo activo.
@@ -78,6 +89,7 @@ ORDER BY p.fecha_devolucion_esperada;                   -- 6 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J4): ¿Qué programa y semestre cursa cada socio estudiante?
 -- J4. Reunión NATURAL: reúne por TODAS las columnas con el mismo nombre.
 --     socios y estudiantes comparten id_socio y tipo_socio, que es
 --     justamente la clave foránea compuesta de la especialización.
@@ -95,6 +107,7 @@ ORDER BY semestre;                                      -- 5 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J5): ¿A qué departamento pertenece cada socio docente y con qué vinculación?
 -- J5. EQUIRREUNIÓN con USING: como el natural, pero diciendo
 --     explícitamente qué columnas se igualan.
 --
@@ -107,6 +120,7 @@ ORDER BY departamento;                                  -- 5 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J6): ¿Cuántas veces se ha prestado cada libro, incluidos los que nunca se han prestado?
 -- J6. Reunión EXTERNA IZQUIERDA (⟕): todos los libros, aunque nunca se
 --     hayan prestado (aparecen con 0).
 --
@@ -122,6 +136,7 @@ ORDER BY veces_prestado DESC, l.titulo;                 -- 10 filas; Delirio y
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J7): ¿Cuántos préstamos ha atendido cada bibliotecario, incluidos los que no han atendido ninguno?
 -- J7. Reunión EXTERNA DERECHA (⟖): todos los bibliotecarios, con los
 --     préstamos que han atendido (Beatriz no ha atendido ninguno).
 --
@@ -137,6 +152,7 @@ ORDER BY prestamos_atendidos DESC;                      -- 5 filas; Beatriz: 0
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J8): ¿Qué socios tienen deuda pendiente, reservas en espera o ambas cosas?
 -- J8. Reunión EXTERNA COMPLETA (⟗): cruzar dos listas de socios
 --     "con deuda pendiente" y "con reserva en espera". Salen los que
 --     están en una, en la otra o en ambas.
@@ -165,6 +181,7 @@ ORDER BY 1;                     -- 5 filas: Julián (4) solo deuda;
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J9): ¿Qué parejas de libros comparten el mismo autor principal?
 -- J9. AUTORREUNIÓN (self join): una tabla consigo misma, con dos
 --     alias. Parejas de libros del mismo autor principal.
 --
@@ -183,6 +200,7 @@ ORDER BY autor, libro_1;                                -- 5 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J10): ¿Cuántos préstamos hay por cada combinación de tipo de socio y género?
 -- J10. PRODUCTO CARTESIANO (CROSS JOIN) útil: matriz tipo de socio ×
 --      género, con el número de préstamos de cada combinación, incluso
 --      las que tienen 0 (que un JOIN normal no mostraría).
@@ -205,6 +223,7 @@ ORDER BY t.tipo_socio, g.genero;                        -- 4 filas (2 tipos × 2
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J11): ¿Qué autores tienen al menos un libro como autor principal?
 -- J11. SEMIRREUNIÓN (⋉): autores que tienen al menos un libro como
 --      autor principal. Solo devuelve columnas de Aut y no repite al
 --      autor aunque tenga varios libros (a diferencia de un JOIN).
@@ -218,6 +237,7 @@ ORDER BY a.id_autor;                                    -- 6 filas
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J12): ¿Qué autores registrados no tienen ningún libro en el catálogo?
 -- J12. ANTIRREUNIÓN (▷): autores SIN ningún libro, ni como principal
 --      ni como coautor (Piedad Bonnett).
 --
@@ -231,6 +251,7 @@ WHERE NOT EXISTS (SELECT 1 FROM libros l          WHERE l.id_autor_principal = a
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J13): ¿Qué socios han prestado todos los libros de Abraham Silberschatz?
 -- J13. DIVISIÓN (÷): socios que han prestado TODOS los libros de
 --      Abraham Silberschatz (libros 5 y 10).
 --
@@ -252,6 +273,7 @@ WHERE NOT EXISTS (
 
 
 -- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J14): ¿Qué socios deben dinero y cuánto?
 -- J14. JOIN en la cláusula de una función almacenada: deuda de cada
 --      socio usando fn_deuda_socio (007), que internamente hace
 --      Pre ⋈ Mul. Atributo DERIVADO: se calcula, no se guarda.
@@ -259,3 +281,54 @@ WHERE NOT EXISTS (
 SELECT s.id_socio, s.nombre, fn_deuda_socio(s.id_socio) AS deuda_pendiente
 FROM socios s
 WHERE fn_deuda_socio(s.id_socio) > 0;                   -- 1 fila: Julián, $53.000
+
+
+-- ---------------------------------------------------------------------
+-- PREGUNTA DEL NEGOCIO (J15): ¿Cuántos préstamos ACTIVOS tiene cada
+-- socio, incluidos los que no tienen ninguno?
+-- J15. Reunión externa con la condición sobre la tabla de la DERECHA
+--      dentro del ON.
+--
+--   γ id_socio, nombre; COUNT(id_prestamo) (
+--       Soc ⟕ (Soc.id_socio = Pre.id_socio ∧ Pre.fecha_devolucion_real = NULL) Pre )
+--
+--   La condición "préstamo activo" va en el ON: primero se escoge qué
+--   préstamos sirven como pareja y DESPUÉS se conservan todos los socios.
+--   Equivale a reunir Soc ⟕ σ activo (Pre): se filtra la tabla derecha
+--   antes de la reunión externa.
+-- ---------------------------------------------------------------------
+SELECT s.id_socio, s.nombre, COUNT(p.id_prestamo) AS prestamos_activos
+FROM socios s
+LEFT JOIN prestamos p
+       ON p.id_socio = s.id_socio
+      AND p.fecha_devolucion_real IS NULL      -- condición de la tabla derecha
+GROUP BY s.id_socio, s.nombre
+ORDER BY s.id_socio;
+-- 10 filas, una por socio:
+--   Valentina 2 · Santiago 1 · Andrés Felipe 1 · Catalina 1 · Lucía 1
+--   Mariana, Julián, Daniela, Ricardo y Hernán 0
+--   (Mariana y Julián solo tienen préstamos ya devueltos; Daniela,
+--    Ricardo y Hernán nunca han prestado).
+
+
+-- ---------------------------------------------------------------------
+-- J16. CONTRAEJEMPLO: la misma condición movida al WHERE. NO responde la
+--      pregunta de J15.
+--
+--   σ Pre.fecha_devolucion_real = NULL ( Soc ⟕ Soc.id_socio = Pre.id_socio  Pre )
+--
+--   Aquí la reunión externa se hace PRIMERO con todos los préstamos y el
+--   WHERE filtra DESPUÉS. Se pierden los socios cuyos préstamos están
+--   todos devueltos (Mariana y Julián): sus filas tienen fecha de
+--   devolución y el filtro las elimina. En cambio, los que nunca han
+--   prestado sí aparecen, porque el LEFT JOIN les puso NULL en todas las
+--   columnas de prestamos y "NULL IS NULL" es verdadero. El LEFT JOIN se
+--   comporta a medias como un INNER JOIN.
+-- ---------------------------------------------------------------------
+SELECT s.id_socio, s.nombre, COUNT(p.id_prestamo) AS prestamos_activos
+FROM socios s
+LEFT JOIN prestamos p ON p.id_socio = s.id_socio
+WHERE p.fecha_devolucion_real IS NULL          -- filtro después de reunir
+GROUP BY s.id_socio, s.nombre
+ORDER BY s.id_socio;
+-- 8 filas: faltan Mariana (3) y Julián (4).
